@@ -1,6 +1,6 @@
 # Project Progress — Fake Image / Deepfake Detection
 
-Last updated: Phase 2 Complete
+Last updated: Phase 4 Setup Ready (Awaiting Colab GPU Training Run)
 
 ## Project Goal
 Build an end-to-end web application that classifies face images (`.jpg`/`.png`) and short videos (`.mp4`) as **likely authentic** or **potentially manipulated**, with frequency-domain analysis, Grad-CAM / ViT Attention Rollout visual explanations, unseen-generator generalization testing, a FastAPI backend with SQLite history, and a React + Tailwind CSS frontend.
@@ -46,8 +46,22 @@ Build an end-to-end web application that classifies face images (`.jpg`/`.png`) 
     - Key bias discovery: Kaggle 140k images are uniformly `256x256` JPEG, whereas DeepFakeFace `wiki_real` has mixed formats (`482 JPEG, 17 PNG, 1 GIF`) and varying resolutions (`100-600 x 120-1028`) while `text2img`/`inpainting`/`insight` are all `512x512` JPEG — confirming why identical face cropping, resizing, and JPEG re-compression in Phase 3 is essential.
   - Saved metadata CSVs to `data/metadata/` and charts to `reports/figures/eda_*.png`
   - Unit tested with `backend/tests/test_phase2_data.py` (`1 passed`)
-- [ ] **Phase 3: Preprocessing pipeline**
+- [x] **Phase 3: Preprocessing pipeline**
+  - Built `src/data/face_crop.py` using OpenCV `FaceDetectorYN` (YuNet ONNX, 227 KB, downloaded to `models/face_detection_yunet_2023mar.onnx` — chosen because OpenCV `5.1.0` removed `CascadeClassifier` and YuNet achieved 179/180 face detections on sample images).
+  - Built `src/data/transforms.py` with training-only augmentations (horizontal flip, random JPEG quality 60–95, Gaussian blur, Gaussian noise) and deterministic eval transforms.
+  - Built `src/features/frequency.py` (2D FFT log-magnitude spectrum, 32-bin radial FFT profile, 16-bin 2D DCT energy bands, 50-dim frequency feature vector, and PNG spectrum renderer).
+  - Built and ran `src/data/preprocess.py` (`data/processed/subset_20k/`):
+    - `34,000` standardized `256x256` JPEG (`quality=95`) face crops: `20,000` train (`10k/10k`), `4,000` valid (`2k/2k`), `4,000` seen test (`2k/2k`), `6,000` unseen test (`3,000 wiki_real` + `1,000 text2img` + `1,000 inpainting` + `1,000 insight`).
+    - Verified `0` corrupt files kept, `0` cross-split MD5 leakage, and `0` cross-split `dhash` leakage (`63` duplicate/leak candidates and `80` no-face images skipped automatically).
+  - Saved visual figures: `reports/figures/preprocessing_and_fft_examples.png` and `reports/figures/fft_radial_profiles.png`.
+  - Full `pytest` suite: `5 passed` (`test_phase2_data.py` + `test_phase3_preprocess.py`).
 - [ ] **Phase 4: Train and compare models (Google Colab notebook + bring saved models back)**
+  - Built 4 architectures in `src/models/architectures.py`: `CustomCNN` (224x224), `XceptionDetector` (`legacy_xception`, 299x299), `ViTDetector` (`vit_small_patch16_224`, 224x224), and `XceptionFreqFusion` (Xception + 50-dim FFT/DCT features).
+  - Built `src/training/dataset.py`, `src/training/metrics.py` (validation-only threshold tuning), and `src/training/train.py`.
+  - Built `notebooks/Phase4_Colab_Training.ipynb` for free T4 GPU training and `src/training/package_for_colab.py` to export/import zips.
+  - Exported `data/subset_20k_for_colab.zip` (`882.2 MB`, `34,002` files).
+  - Full `pytest` suite: `8 passed` (including 1-epoch CPU smoke train on `custom_cnn`).
+  - **Pending user action:** Upload `data/subset_20k_for_colab.zip` to Google Drive (`MyDrive/fake_image_project/`), run `notebooks/Phase4_Colab_Training.ipynb` on Colab T4 GPU, download `trained_models_and_reports.zip`, and run `python -m src.training.package_for_colab --import-results <zip>`.
 - [ ] **Phase 5: Evaluation, unseen testing (`OpenRL/DeepFakeFace`), explainability (Grad-CAM, ViT attention rollout, FFT/DCT)**
 - [ ] **Phase 6: FastAPI backend with SQLite history & pytest suite**
 - [ ] **Phase 7: React + Vite + Tailwind CSS frontend connected to backend**
