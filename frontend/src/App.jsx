@@ -13,13 +13,25 @@ export default function App() {
   const [defaultModel, setDefaultModel] = useState('xception_freq');
 
   useEffect(() => {
-    fetchHealth()
-      .then((res) => {
-        setBackendOnline(true);
-        setAvailableModels(res.available_models || []);
-        if (res.default_model) setDefaultModel(res.default_model);
-      })
-      .catch(() => setBackendOnline(false));
+    let active = true;
+    const check = () => {
+      fetchHealth()
+        .then((res) => {
+          if (!active) return;
+          setBackendOnline(true);
+          setAvailableModels(res.available_models || []);
+          if (res.default_model) setDefaultModel(res.default_model);
+        })
+        .catch(() => {
+          if (active) setBackendOnline(false);
+        });
+    };
+    check();
+    const timer = setInterval(check, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   return (

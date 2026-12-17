@@ -93,8 +93,9 @@ Models and decision thresholds were selected strictly on the **validation split 
 ### 1. Backend Setup & Run
 ```powershell
 .\.venv\Scripts\Activate.ps1
-uvicorn backend.app.main:app --reload
+uvicorn backend.app.main:app --port 8000
 ```
+*(Tip: avoid bare `--reload` from the project root so the file watcher does not scan `data/`.)*
 API docs will be available at `http://127.0.0.1:8000/docs`.
 
 ### 2. Frontend Setup & Run

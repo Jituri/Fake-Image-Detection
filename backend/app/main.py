@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from backend.app.schemas import (
     VideoPredictionResponse,
 )
 from backend.app.services.inference import (
+    get_model_bundle,
     list_available_models,
     predict_bgr_frame,
     predict_video_file,
@@ -59,19 +62,6 @@ def create_app(
     model_dir: Path | None = None,
     upload_tmp_dir: Path | None = None,
 ) -> FastAPI:
-    app = FastAPI(
-        title="Fake Image / Deepfake Detection API",
-        version="1.0.0",
-        description="Classifies face images and short videos as statistical indicators of possible manipulation.",
-    )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
     resolved_db = db_path or settings.database_path
     resolved_models = model_dir or settings.model_dir
     resolved_tmp = upload_tmp_dir or settings.upload_tmp_dir
@@ -85,6 +75,33 @@ def create_app(
         if settings.default_model in available:
             return settings.default_model
         return available[0] if available else settings.default_model
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        def _warm_default():
+            try:
+                default_m = _resolve_default_model()
+                if (resolved_models / f"{default_m}_best.pt").exists():
+                    get_model_bundle(default_m, model_dir=resolved_models)
+            except Exception:
+                pass
+
+        threading.Thread(target=_warm_default, daemon=True).start()
+        yield
+
+    app = FastAPI(
+        title="Fake Image / Deepfake Detection API",
+        version="1.0.0",
+        description="Classifies face images and short videos as statistical indicators of possible manipulation.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @app.get("/api/health", response_model=HealthResponse)
     def health() -> HealthResponse:
