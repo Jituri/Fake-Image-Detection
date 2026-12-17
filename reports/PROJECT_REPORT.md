@@ -67,6 +67,7 @@ Using the frozen validation thresholds in [evaluate.py](../src/training/evaluate
 | XceptionNet | `0.65` | `99.25%` | `0.9900` | `0.9950` | `0.9925` | `1.0000` | `[[198, 2], [1, 199]]` |
 | ViT-Small | `0.48` | `99.50%` | `0.9950` | `0.9950` | `0.9950` | `0.9999` | `[[199, 1], [1, 199]]` |
 | XceptionNet + FFT/DCT | `0.58` | `99.75%` | `0.9950` | `1.0000` | `0.9975` | `1.0000` | `[[199, 1], [0, 200]]` |
+| CLIP ViT-B/16 + FFT/DCT (Multi-Gen) | `0.78` | `97.00%` | `0.9845` | `0.9550` | `0.9695` | `0.9973` | `[[197, 3], [9, 191]]` |
 
 ### 6.2 Unseen Test (`n = 750`: `300` `wiki_real` + `150` each fake)
 | Model | Overall Acc | Overall F1 | Overall AUC | `text2img` AUC (Rec) | `inpainting` AUC (Rec) | `insight` AUC (Rec) |
@@ -75,6 +76,7 @@ Using the frozen validation thresholds in [evaluate.py](../src/training/evaluate
 | ViT-Small | `40.93%` | `0.0713` | `0.5176` | `0.4443` (`1.3%`) | `0.5415` (`6.0%`) | `0.5670` (`4.0%`) |
 | XceptionNet | `40.27%` | `0.0175` | `0.4331` | `0.3621` (`0.0%`) | `0.4066` (`0.7%`) | `0.5306` (`2.0%`) |
 | XceptionNet + FFT/DCT | `40.53%` | `0.0511` | `0.4262` | `0.3608` (`0.7%`) | `0.3911` (`1.3%`) | `0.5266` (`6.0%`) |
+| CLIP ViT-B/16 + FFT/DCT (Multi-Gen) | `48.00%` | `0.4855` | `0.5217` | `0.3812` (`19.3%`) | `0.5891` (`52.0%`) | `0.5950` (`51.3%`) |
 
 ### 6.3 Generalization & Explainability Insights
 - **Generator-Family Shift:** High-capacity models (`XceptionNet`, `Xception+Freq`) achieved near-perfect separation on StyleGAN by memorizing StyleGAN-specific pixel and spectral textures, causing them to misclassify unseen diffusion (`text2img`, `inpainting`) and InsightFace (`insight`) faces as `Real`.

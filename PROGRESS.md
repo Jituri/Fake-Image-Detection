@@ -56,14 +56,15 @@ Build an end-to-end web application that classifies face images (`.jpg`/`.png`) 
   - Saved visual figures: `reports/figures/preprocessing_and_fft_examples.png` and `reports/figures/fft_radial_profiles.png`.
   - Full `pytest` suite: `5 passed` (`test_phase2_data.py` + `test_phase3_preprocess.py`).
 - [x] **Phase 4: Train and compare models (Google Colab notebook + bring saved models back)**
-  - Built 4 architectures in `src/models/architectures.py`: `CustomCNN` (224x224), `XceptionDetector` (`legacy_xception`, 299x299), `ViTDetector` (`vit_small_patch16_224`, 224x224), and `XceptionFreqFusion` (Xception + 50-dim FFT/DCT features).
-  - Built `src/training/dataset.py`, `src/training/metrics.py` (validation-only threshold tuning), `src/training/train.py`, `notebooks/Phase4_Colab_Training.ipynb`, and `src/training/package_for_colab.py`.
-  - Trained all 4 models on Colab T4 GPU (`20,000` train / `4,000` valid) and imported all 14 checkpoint/metric/chart files locally (`models/*_best.pt` verified loading on CPU):
+  - Built 5 architectures in `src/models/architectures.py`: `CustomCNN` (224x224), `XceptionDetector` (`legacy_xception`, 299x299), `ViTDetector` (`vit_small_patch16_224`, 224x224), `XceptionFreqFusion` (Xception + 50-dim FFT/DCT features), and `CLIPFreqDetector` (`clip_multigen`: `vit_base_patch16_clip_224` + 50-dim FFT/DCT features).
+  - Trained initial 4 models on Colab T4 GPU (`20,000` train / `4,000` valid) and imported locally:
     - `custom_cnn`: Acc `72.18%`, Prec `0.6838`, Rec `0.8250`, F1 `0.7478`, ROC-AUC `0.8072` (`thr=0.43`)
     - `vit`: Acc `99.22%`, Prec `0.9940`, Rec `0.9905`, F1 `0.9922`, ROC-AUC `0.9996` (`thr=0.48`)
     - `xception`: Acc `99.72%`, Prec `0.9990`, Rec `0.9955`, F1 `0.9972`, ROC-AUC `1.0000` (`thr=0.65`)
     - `xception_freq`: Acc `99.82%`, Prec `0.9980`, Rec `0.9985`, F1 `0.9983`, ROC-AUC `1.0000` (`thr=0.58`)
-  - Full `pytest` suite: `8 passed`.
+  - Trained Phase 4B Multi-Generator upgrade (`clip_multigen`) in Colab on `FFHQ + CelebA-HQ` (real) vs `StyleGAN + SDXL 1.0` (fake) (`24,000` train / `4,000` valid, never touching `OpenRL/DeepFakeFace`):
+    - `clip_multigen`: Val Acc `99.20%`, Prec `0.9950`, Rec `0.9890`, F1 `0.9920`, ROC-AUC `0.9996` (`thr=0.78`); Unseen `OpenRL/DeepFakeFace` F1 improved from `0.0511` (`xception_freq`) to `0.4855` (`inpainting` AUC `0.5891` / `52.0%` recall, `insight` AUC `0.5950` / `51.3%` recall).
+  - Full `pytest` suite verified.
 - [x] **Phase 5: Evaluation, unseen testing (`OpenRL/DeepFakeFace`), explainability (Grad-CAM, ViT attention rollout, FFT/DCT)**
   - Built `src/explainability/gradcam.py` (Grad-CAM for CNN/Xception/Fusion + heatmap overlay) and `src/explainability/attention_rollout.py` (Attention Rollout across all 12 ViT blocks).
   - Built and ran `src/training/evaluate.py --seen-per-class 200 --unseen-real 300 --unseen-per-fake 150` (`400` seen test + `750` unseen test images, using frozen validation thresholds):

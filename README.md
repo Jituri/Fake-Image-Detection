@@ -46,6 +46,7 @@ Models and decision thresholds were selected strictly on the **validation split 
 | **XceptionNet** | `0.65` | `0.9972` | `1.0000` | `99.25%` | `0.9900` | `0.9950` | `0.9925` | `1.0000` |
 | **ViT-Small** | `0.48` | `0.9922` | `0.9996` | `99.50%` | `0.9950` | `0.9950` | `0.9950` | `0.9999` |
 | **XceptionNet + FFT/DCT** | `0.58` | `0.9983` | `1.0000` | `99.75%` | `0.9950` | `1.0000` | `0.9975` | `1.0000` |
+| **CLIP ViT-B/16 + FFT/DCT (Multi-Gen)** | `0.78` | `0.9920` | `0.9996` | `97.00%` | `0.9845` | `0.9550` | `0.9695` | `0.9973` |
 
 ### Unseen Generalization (`OpenRL/DeepFakeFace`, `n = 750`)
 | Model | Unseen Overall F1 | Unseen Overall AUC | `text2img` AUC | `inpainting` AUC | `insight` AUC |
@@ -54,8 +55,9 @@ Models and decision thresholds were selected strictly on the **validation split 
 | **ViT-Small** | `0.0713` | `0.5176` | `0.4443` | `0.5415` | `0.5670` |
 | **XceptionNet** | `0.0175` | `0.4331` | `0.3621` | `0.4066` | `0.5306` |
 | **XceptionNet + FFT/DCT** | `0.0511` | `0.4262` | `0.3608` | `0.3911` | `0.5266` |
+| **CLIP ViT-B/16 + FFT/DCT (Multi-Gen)** | `0.4855` | `0.5217` | `0.3812` | `0.5891` | `0.5950` |
 
-**Why Unseen Performance Drops:** Models trained exclusively on `FFHQ vs StyleGAN` specialize in StyleGAN synthesis and frequency signatures, whereas unseen diffusion models (`text2img`, `inpainting`) and face-swap (`insight`) have different spectral roll-offs and leave no StyleGAN upsampling grid artifacts. See [reports/PROJECT_REPORT.md](reports/PROJECT_REPORT.md) for full analysis and figures.
+**Why Unseen Performance Drops (and How Multi-Generator Training Helps):** Models trained exclusively on `FFHQ vs StyleGAN` specialize in StyleGAN synthesis and frequency signatures (`0.0175–0.0511` unseen F1). Adding diverse real faces (`CelebA-HQ`) and diffusion fakes (`SDXL 1.0`) with a partially frozen `CLIP ViT-B/16 + FFT/DCT` backbone raised unseen F1 to `0.4855` (`52.0%` recall on `inpainting` and `51.3%` on `insight`), though unseen `SD v1.5` (`text2img`) remains challenging. See [reports/PROJECT_REPORT.md](reports/PROJECT_REPORT.md) for full analysis.
 
 ---
 
