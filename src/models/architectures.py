@@ -66,6 +66,15 @@ MODEL_SPECS: dict[str, ModelSpec] = {
         uses_freq=True,
         default_lr=2e-4,
     ),
+    "clip_multigen": ModelSpec(
+        key="clip_multigen",
+        display_name="CLIP ViT-B/16 + FFT/DCT (Multi-Gen)",
+        img_size=224,
+        mean=(0.48145466, 0.4578275, 0.40821073),
+        std=(0.26862954, 0.26130258, 0.27577711),
+        uses_freq=True,
+        default_lr=3e-4,
+    ),
 }
 
 
@@ -192,6 +201,56 @@ class XceptionFreqFusion(nn.Module):
         return self.fusion_head(combined).squeeze(-1)
 
 
+class CLIPFreqDetector(nn.Module):
+    """Multi-generator detector fusing CLIP ViT-B/16 embeddings with 50-dim FFT/DCT features.
+
+    Keeps early CLIP transformer blocks frozen to preserve universal visual features
+    that generalize across unseen diffusion and GAN generators.
+    """
+
+    def __init__(self, freq_dim: int = 50, pretrained: bool = True, drop_rate: float = 0.35) -> None:
+        super().__init__()
+        self.freq_dim = freq_dim
+        self.backbone = timm.create_model(
+            "vit_base_patch16_clip_224",
+            pretrained=pretrained,
+            num_classes=0,
+        )
+        # Freeze early layers; allow only final 2 transformer blocks + final norm to adapt gently
+        for param in self.backbone.parameters():
+            param.requires_grad = False
+        if hasattr(self.backbone, "blocks"):
+            for blk in self.backbone.blocks[-2:]:
+                for param in blk.parameters():
+                    param.requires_grad = True
+        if hasattr(self.backbone, "norm"):
+            for param in self.backbone.norm.parameters():
+                param.requires_grad = True
+
+        vis_dim = self.backbone.num_features  # 768
+        self.freq_mlp = nn.Sequential(
+            nn.Linear(freq_dim, 64),
+            nn.LayerNorm(64),
+            nn.GELU(),
+            nn.Dropout(drop_rate),
+        )
+        self.head = nn.Sequential(
+            nn.Linear(vis_dim + 64, 256),
+            nn.LayerNorm(256),
+            nn.GELU(),
+            nn.Dropout(drop_rate),
+            nn.Linear(256, 1),
+        )
+
+    def forward(self, x: torch.Tensor, freq_feats: torch.Tensor | None = None) -> torch.Tensor:
+        vis_emb = self.backbone(x)
+        vis_emb = torch.nn.functional.normalize(vis_emb, dim=-1)
+        if freq_feats is None:
+            freq_feats = torch.zeros((x.shape[0], self.freq_dim), device=x.device, dtype=x.dtype)
+        freq_emb = self.freq_mlp(freq_feats)
+        return self.head(torch.cat([vis_emb, freq_emb], dim=1)).squeeze(-1)
+
+
 def build_model(model_key: str, pretrained: bool = True) -> nn.Module:
     """Instantiate one of the supported Phase 4 architectures by key."""
     if model_key == "custom_cnn":
@@ -202,6 +261,8 @@ def build_model(model_key: str, pretrained: bool = True) -> nn.Module:
         return ViTDetector(pretrained=pretrained)
     if model_key == "xception_freq":
         return XceptionFreqFusion(pretrained=pretrained)
+    if model_key == "clip_multigen":
+        return CLIPFreqDetector(pretrained=pretrained)
     raise ValueError(f"Unknown model key '{model_key}'. Choose from {list(MODEL_CONFIG_KEYS())}")
 
 

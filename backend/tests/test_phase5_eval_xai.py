@@ -30,13 +30,15 @@ def test_gradcam_on_cnn_xception_and_fusion() -> None:
 
 
 def test_vit_attention_rollout() -> None:
-    model = build_model("vit", pretrained=False).eval()
-    rollout = ViTAttentionRollout(model, discard_ratio=0.1)
-    x = torch.randn(1, 3, 224, 224)
-    att_map, prob = rollout.generate(x)
-    assert att_map.shape == (224, 224)
-    assert 0.0 <= float(att_map.min()) <= float(att_map.max()) <= 1.0
-    assert 0.0 <= prob <= 1.0
+    for key, uses_freq in [("vit", False), ("clip_multigen", True)]:
+        model = build_model(key, pretrained=False).eval()
+        rollout = ViTAttentionRollout(model, discard_ratio=0.1)
+        x = torch.randn(1, 3, 224, 224)
+        freq = torch.randn(1, 50) if uses_freq else None
+        att_map, prob = rollout.generate(x, freq_tensor=freq)
+        assert att_map.shape == (224, 224)
+        assert 0.0 <= float(att_map.min()) <= float(att_map.max()) <= 1.0
+        assert 0.0 <= prob <= 1.0
 
 
 def test_eval_dataframe_builder() -> None:

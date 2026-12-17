@@ -78,13 +78,20 @@ def create_app(
     resolved_tmp.mkdir(parents=True, exist_ok=True)
     db = HistoryDatabase(resolved_db)
 
+    def _resolve_default_model() -> str:
+        available = list_available_models(resolved_models)
+        if "clip_multigen" in available:
+            return "clip_multigen"
+        if settings.default_model in available:
+            return settings.default_model
+        return available[0] if available else settings.default_model
+
     @app.get("/api/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         available = list_available_models(resolved_models)
-        default_m = settings.default_model if settings.default_model in available else (available[0] if available else settings.default_model)
         return HealthResponse(
             status="ok",
-            default_model=default_m,
+            default_model=_resolve_default_model(),
             available_models=available,
         )
 
@@ -101,12 +108,13 @@ def create_app(
     @app.post("/api/predict/image", response_model=ImagePredictionResponse)
     def predict_image(
         file: UploadFile = File(...),
-        model_key: str = Query(default=settings.default_model),
+        model_key: str | None = Query(default=None),
     ) -> ImagePredictionResponse:
-        if model_key not in MODEL_SPECS:
-            raise HTTPException(status_code=400, detail=f"Unknown model_key '{model_key}'.")
-        if not (resolved_models / f"{model_key}_best.pt").exists():
-            raise HTTPException(status_code=404, detail=f"Checkpoint for '{model_key}' not found.")
+        selected_model = model_key or _resolve_default_model()
+        if selected_model not in MODEL_SPECS:
+            raise HTTPException(status_code=400, detail=f"Unknown model_key '{selected_model}'.")
+        if not (resolved_models / f"{selected_model}_best.pt").exists():
+            raise HTTPException(status_code=404, detail=f"Checkpoint for '{selected_model}' not found.")
 
         max_bytes = settings.max_image_size_mb * 1024 * 1024
         filename, ext, raw_bytes = _read_upload_with_limit(file, max_bytes, ALLOWED_IMAGE_EXTS)
@@ -118,7 +126,7 @@ def create_app(
             if bgr is None or bgr.size == 0:
                 raise HTTPException(status_code=400, detail="File could not be decoded as a valid image.")
 
-            res = predict_bgr_frame(bgr, model_key=model_key, model_dir=resolved_models, include_visuals=True)
+            res = predict_bgr_frame(bgr, model_key=selected_model, model_dir=resolved_models, include_visuals=True)
             created_at = datetime.now(timezone.utc).isoformat()
             row_id, ts = db.insert_prediction(
                 filename=filename,
@@ -138,13 +146,14 @@ def create_app(
     @app.post("/api/predict/video", response_model=VideoPredictionResponse)
     def predict_video(
         file: UploadFile = File(...),
-        model_key: str = Query(default=settings.default_model),
+        model_key: str | None = Query(default=None),
         max_frames: int = Query(default=settings.video_max_frames, ge=1, le=30),
     ) -> VideoPredictionResponse:
-        if model_key not in MODEL_SPECS:
-            raise HTTPException(status_code=400, detail=f"Unknown model_key '{model_key}'.")
-        if not (resolved_models / f"{model_key}_best.pt").exists():
-            raise HTTPException(status_code=404, detail=f"Checkpoint for '{model_key}' not found.")
+        selected_model = model_key or _resolve_default_model()
+        if selected_model not in MODEL_SPECS:
+            raise HTTPException(status_code=400, detail=f"Unknown model_key '{selected_model}'.")
+        if not (resolved_models / f"{selected_model}_best.pt").exists():
+            raise HTTPException(status_code=404, detail=f"Checkpoint for '{selected_model}' not found.")
 
         max_bytes = settings.max_video_size_mb * 1024 * 1024
         filename, ext, raw_bytes = _read_upload_with_limit(file, max_bytes, ALLOWED_VIDEO_EXTS)
@@ -155,7 +164,7 @@ def create_app(
             try:
                 res = predict_video_file(
                     tmp_path,
-                    model_key=model_key,
+                    model_key=selected_model,
                     model_dir=resolved_models,
                     max_frames=max_frames,
                 )

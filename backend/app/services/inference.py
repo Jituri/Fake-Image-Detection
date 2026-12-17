@@ -140,9 +140,10 @@ def predict_bgr_frame(
         freq_tensor = torch.from_numpy(freq_vec).unsqueeze(0)
 
     if include_visuals:
-        if bundle.key == "vit":
+        backbone = getattr(bundle.model, "backbone", None)
+        if bundle.key == "vit" or (backbone is not None and hasattr(backbone, "blocks")):
             rollout = ViTAttentionRollout(bundle.model)
-            att_map, prob = rollout.generate(x)
+            att_map, prob = rollout.generate(x, freq_tensor=freq_tensor)
             heatmap_method = "ViT Attention Rollout"
         else:
             cam = GradCAM(bundle.model)

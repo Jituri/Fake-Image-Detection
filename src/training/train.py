@@ -202,7 +202,22 @@ def train_one_model(
 
     model = build_model(model_key, pretrained=pretrained).to(device)
     chosen_lr = lr if lr is not None else spec.default_lr
-    optimizer = torch.optim.AdamW(model.parameters(), lr=chosen_lr, weight_decay=1e-4)
+    if model_key == "clip_multigen":
+        backbone_params = [p for n, p in model.named_parameters() if p.requires_grad and n.startswith("backbone.")]
+        head_params = [p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("backbone.")]
+        optimizer = torch.optim.AdamW(
+            [
+                {"params": backbone_params, "lr": chosen_lr * 0.05},
+                {"params": head_params, "lr": chosen_lr},
+            ],
+            weight_decay=1e-3,
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            [p for p in model.parameters() if p.requires_grad],
+            lr=chosen_lr,
+            weight_decay=1e-4,
+        )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
     criterion = nn.BCEWithLogitsLoss()
     scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)

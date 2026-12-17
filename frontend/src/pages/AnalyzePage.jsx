@@ -14,7 +14,8 @@ import { predictMedia } from '../api';
 import VideoFrameChart from '../components/VideoFrameChart';
 
 const MODEL_OPTIONS = [
-  { key: 'xception_freq', label: 'XceptionNet + FFT/DCT (Recommended)' },
+  { key: 'clip_multigen', label: 'CLIP ViT-B/16 + FFT/DCT (Multi-Gen Recommended)' },
+  { key: 'xception_freq', label: 'XceptionNet + FFT/DCT (StyleGAN-Focused)' },
   { key: 'xception', label: 'XceptionNet' },
   { key: 'vit', label: 'Vision Transformer (ViT-Small)' },
   { key: 'custom_cnn', label: 'Custom CNN (Baseline)' },
@@ -52,14 +53,18 @@ function getBadgeStyle(label) {
   }
 }
 
-export default function AnalyzePage({ availableModels }) {
+export default function AnalyzePage({ availableModels, defaultModel = 'xception_freq' }) {
   const [file, setFile] = useState(null);
   const [mediaType, setMediaType] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [modelKey, setModelKey] = useState('xception_freq');
+  const [modelKey, setModelKey] = useState(defaultModel);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (defaultModel) setModelKey(defaultModel);
+  }, [defaultModel]);
 
   useEffect(() => {
     return () => {

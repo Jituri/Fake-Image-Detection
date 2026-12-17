@@ -3,6 +3,7 @@ const SERIES_COLORS = {
   xception: '#f59e0b',
   vit: '#10b981',
   xception_freq: '#f43f5e',
+  clip_multigen: '#a855f7',
 };
 
 export default function RocChart({ models, split }) {

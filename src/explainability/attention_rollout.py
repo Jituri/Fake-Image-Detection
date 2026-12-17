@@ -18,7 +18,11 @@ class ViTAttentionRollout:
         self._attentions: list[torch.Tensor] = []
 
     @torch.no_grad()
-    def generate(self, input_tensor: torch.Tensor) -> tuple[np.ndarray, float]:
+    def generate(
+        self,
+        input_tensor: torch.Tensor,
+        freq_tensor: torch.Tensor | None = None,
+    ) -> tuple[np.ndarray, float]:
         """Return (attention_map_01 [H, W], predicted_fake_prob)."""
         self.model.eval()
         self._attentions.clear()
@@ -42,7 +46,7 @@ class ViTAttentionRollout:
 
                 handles.append(blk.attn.attn_drop.register_forward_hook(_hook))
 
-            logit = self.model(input_tensor)
+            logit = self.model(input_tensor, freq_tensor) if freq_tensor is not None else self.model(input_tensor)
             prob = float(torch.sigmoid(logit).item())
         finally:
             for h in handles:
