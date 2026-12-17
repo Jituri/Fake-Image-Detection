@@ -1,6 +1,6 @@
 # Project Progress — Fake Image / Deepfake Detection
 
-Last updated: Phase 4 Setup Ready (Awaiting Colab GPU Training Run)
+Last updated: All 8 Phases Complete!
 
 ## Project Goal
 Build an end-to-end web application that classifies face images (`.jpg`/`.png`) and short videos (`.mp4`) as **likely authentic** or **potentially manipulated**, with frequency-domain analysis, Grad-CAM / ViT Attention Rollout visual explanations, unseen-generator generalization testing, a FastAPI backend with SQLite history, and a React + Tailwind CSS frontend.
@@ -55,17 +55,39 @@ Build an end-to-end web application that classifies face images (`.jpg`/`.png`) 
     - Verified `0` corrupt files kept, `0` cross-split MD5 leakage, and `0` cross-split `dhash` leakage (`63` duplicate/leak candidates and `80` no-face images skipped automatically).
   - Saved visual figures: `reports/figures/preprocessing_and_fft_examples.png` and `reports/figures/fft_radial_profiles.png`.
   - Full `pytest` suite: `5 passed` (`test_phase2_data.py` + `test_phase3_preprocess.py`).
-- [ ] **Phase 4: Train and compare models (Google Colab notebook + bring saved models back)**
+- [x] **Phase 4: Train and compare models (Google Colab notebook + bring saved models back)**
   - Built 4 architectures in `src/models/architectures.py`: `CustomCNN` (224x224), `XceptionDetector` (`legacy_xception`, 299x299), `ViTDetector` (`vit_small_patch16_224`, 224x224), and `XceptionFreqFusion` (Xception + 50-dim FFT/DCT features).
-  - Built `src/training/dataset.py`, `src/training/metrics.py` (validation-only threshold tuning), and `src/training/train.py`.
-  - Built `notebooks/Phase4_Colab_Training.ipynb` for free T4 GPU training and `src/training/package_for_colab.py` to export/import zips.
-  - Exported `data/subset_20k_for_colab.zip` (`882.2 MB`, `34,002` files).
-  - Full `pytest` suite: `8 passed` (including 1-epoch CPU smoke train on `custom_cnn`).
-  - **Pending user action:** Upload `data/subset_20k_for_colab.zip` to Google Drive (`MyDrive/fake_image_project/`), run `notebooks/Phase4_Colab_Training.ipynb` on Colab T4 GPU, download `trained_models_and_reports.zip`, and run `python -m src.training.package_for_colab --import-results <zip>`.
-- [ ] **Phase 5: Evaluation, unseen testing (`OpenRL/DeepFakeFace`), explainability (Grad-CAM, ViT attention rollout, FFT/DCT)**
-- [ ] **Phase 6: FastAPI backend with SQLite history & pytest suite**
-- [ ] **Phase 7: React + Vite + Tailwind CSS frontend connected to backend**
-- [ ] **Phase 8: Final README, project report, presentation outline, and viva Q&A**
+  - Built `src/training/dataset.py`, `src/training/metrics.py` (validation-only threshold tuning), `src/training/train.py`, `notebooks/Phase4_Colab_Training.ipynb`, and `src/training/package_for_colab.py`.
+  - Trained all 4 models on Colab T4 GPU (`20,000` train / `4,000` valid) and imported all 14 checkpoint/metric/chart files locally (`models/*_best.pt` verified loading on CPU):
+    - `custom_cnn`: Acc `72.18%`, Prec `0.6838`, Rec `0.8250`, F1 `0.7478`, ROC-AUC `0.8072` (`thr=0.43`)
+    - `vit`: Acc `99.22%`, Prec `0.9940`, Rec `0.9905`, F1 `0.9922`, ROC-AUC `0.9996` (`thr=0.48`)
+    - `xception`: Acc `99.72%`, Prec `0.9990`, Rec `0.9955`, F1 `0.9972`, ROC-AUC `1.0000` (`thr=0.65`)
+    - `xception_freq`: Acc `99.82%`, Prec `0.9980`, Rec `0.9985`, F1 `0.9983`, ROC-AUC `1.0000` (`thr=0.58`)
+  - Full `pytest` suite: `8 passed`.
+- [x] **Phase 5: Evaluation, unseen testing (`OpenRL/DeepFakeFace`), explainability (Grad-CAM, ViT attention rollout, FFT/DCT)**
+  - Built `src/explainability/gradcam.py` (Grad-CAM for CNN/Xception/Fusion + heatmap overlay) and `src/explainability/attention_rollout.py` (Attention Rollout across all 12 ViT blocks).
+  - Built and ran `src/training/evaluate.py --seen-per-class 200 --unseen-real 300 --unseen-per-fake 150` (`400` seen test + `750` unseen test images, using frozen validation thresholds):
+    - **Seen Test (`n=400`, FFHQ vs StyleGAN):** `Xception+Freq` F1 `0.9975` / AUC `1.0000`; `ViT-Small` F1 `0.9950` / AUC `0.9999`; `XceptionNet` F1 `0.9925` / AUC `1.0000`; `Custom CNN` F1 `0.7506` / AUC `0.8106`.
+    - **Unseen Test (`n=750`, `OpenRL/DeepFakeFace`: `wiki_real` vs `text2img`, `inpainting`, `insight`):** Generalization dropped sharply across all models (Overall AUC: `Custom CNN` `0.5231`, `ViT-Small` `0.5176`, `XceptionNet` `0.4331`, `Xception+Freq` `0.4262`).
+    - **Key Finding:** Models trained exclusively on StyleGAN vs FFHQ overfit to StyleGAN synthesis/frequency signatures and FFHQ domain statistics, missing diffusion (`text2img`, `inpainting`) and InsightFace (`insight`) artifacts — demonstrating why AI detectors are statistical indicators, not definitive proof, and why multi-generator training is needed for real-world generalization.
+  - Saved `models/evaluation_report.json` and 4 figures in `reports/figures/` (`eval_roc_seen_vs_unseen.png`, `eval_confusion_matrices.png`, `eval_generalization_bar.png`, `explainability_showcase.png`).
+  - Tested with `backend/tests/test_phase5_eval_xai.py` (`3 passed`).
+- [x] **Phase 6: FastAPI backend with SQLite history & pytest suite**
+  - Built `backend/app/config.py`, `backend/app/schemas.py`, `backend/app/database.py` (SQLite persistence in `backend/predictions.db`), `backend/app/services/inference.py`, and `backend/app/main.py`.
+  - Implemented endpoints:
+    - `GET /api/health` & `GET /api/models/comparison`
+    - `POST /api/predict/image` (`.jpg`/`.jpeg`/`.png`, <=10 MB, YuNet face detection, "No face detected" & "Uncertain" states, Grad-CAM / ViT Attention Rollout, 2D FFT spectrum, disclaimer, auto-delete upload)
+    - `POST /api/predict/video` (`.mp4`, <=50 MB, uniform frame sampling up to 12 frames, per-frame scores + overall score + representative frame visuals, auto-delete upload)
+    - `GET /api/history`, `DELETE /api/history/{id}`, `DELETE /api/history`
+  - Verified with `backend/tests/test_phase6_api.py` (`4 passed`) and live `uvicorn` HTTP smoke check.
+- [x] **Phase 7: React + Vite + Tailwind CSS frontend connected to backend**
+  - Scaffolded Vite + React 18 + Tailwind CSS v4 app in `frontend/` (`npm install` + `npm run build` passed in `8.47s`, `0` errors).
+  - Built `frontend/src/api.js`, `Navbar.jsx`, `AnalyzePage.jsx` (client-side `.jpg`/`.png`/`.mp4` validation & size limits, model selector, result badges for `Likely Authentic` / `Potentially Manipulated` / `Uncertain` / `No face detected`, Grad-CAM/Attention Rollout + 2D FFT visuals, non-proof disclaimer), `VideoFrameChart.jsx` (interactive SVG per-frame timeline), `ModelsPage.jsx` (seen vs unseen tables, per-manipulation breakdown, interactive SVG ROC curves), `HistoryPage.jsx` (SQLite history search & delete), and `AboutPage.jsx`.
+  - Verified live Vite `/api` proxy -> FastAPI `uvicorn` integration.
+- [x] **Phase 8: Final README, project report, presentation outline, and viva Q&A**
+  - Finalized `README.md` with setup instructions, verified dataset licenses, observed seen/unseen metrics, and non-proof disclaimer.
+  - Created `reports/PROJECT_REPORT.md`, `reports/PRESENTATION_OUTLINE.md` (12-slide deck), and `reports/VIVA_QUESTIONS.md` (12 Q&As grounded in observed project results).
+  - Final verification: `pytest -v` (`15 passed`) and `frontend` production build (`npm run build`).
 
 ---
 

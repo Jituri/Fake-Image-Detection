@@ -1,0 +1,97 @@
+{
+  "best_model_by_val_roc_auc": "xception",
+  "models": {
+    "custom_cnn": {
+      "display_name": "Custom CNN",
+      "best_threshold": 0.43,
+      "val_metrics": {
+        "threshold": 0.43,
+        "n_samples": 4000,
+        "accuracy": 0.7218,
+        "precision": 0.6838,
+        "recall": 0.825,
+        "f1": 0.7478,
+        "roc_auc": 0.8072,
+        "confusion_matrix": [
+          [
+            1237,
+            763
+          ],
+          [
+            350,
+            1650
+          ]
+        ]
+      }
+    },
+    "xception": {
+      "display_name": "XceptionNet",
+      "best_threshold": 0.65,
+      "val_metrics": {
+        "threshold": 0.65,
+        "n_samples": 4000,
+        "accuracy": 0.9972,
+        "precision": 0.999,
+        "recall": 0.9955,
+        "f1": 0.9972,
+        "roc_auc": 1.0,
+        "confusion_matrix": [
+          [
+            1998,
+            2
+          ],
+          [
+            9,
+            1991
+          ]
+        ]
+      }
+    },
+    "vit": {
+      "display_name": "Vision Transformer (ViT-Small)",
+      "best_threshold": 0.48,
+      "val_metrics": {
+        "threshold": 0.48,
+        "n_samples": 4000,
+        "accuracy": 0.9922,
+        "precision": 0.994,
+        "recall": 0.9905,
+        "f1": 0.9922,
+        "roc_auc": 0.9996,
+        "confusion_matrix": [
+          [
+            1988,
+            12
+          ],
+          [
+            19,
+            1981
+          ]
+        ]
+      }
+    },
+    "xception_freq": {
+      "display_name": "XceptionNet + FFT/DCT Frequency",
+      "best_threshold": 0.58,
+      "val_metrics": {
+        "threshold": 0.58,
+        "n_samples": 4000,
+        "accuracy": 0.9982,
+        "precision": 0.998,
+        "recall": 0.9985,
+        "f1": 0.9983,
+        "roc_auc": 1.0,
+        "confusion_matrix": [
+          [
+            1996,
+            4
+          ],
+          [
+            3,
+            1997
+          ]
+        ]
+      }
+    }
+  }
+}
